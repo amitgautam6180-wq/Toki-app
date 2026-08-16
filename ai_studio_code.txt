@@ -1,0 +1,27 @@
+name: toki_voice
+description: "Toki - Live group voice chat rooms mobile app using Agora RTC Engine."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  agora_rtc_engine: ^6.3.0
+  permission_handler: ^11.3.0
+  flutter_staggered_animations: ^1.1.1
+  google_fonts: ^6.1.0
+  cached_network_image: ^3.3.1
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/config/agora_config.json

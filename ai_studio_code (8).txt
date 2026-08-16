@@ -1,0 +1,2 @@
+<key>NSMicrophoneUsageDescription</key>
+<string>Toki needs microphone access for live group voice chat rooms.</string>

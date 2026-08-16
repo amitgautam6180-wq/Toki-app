@@ -1,0 +1,143 @@
+import 'dart:convert';
+import 'package:flutter/services.dart';
+import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+class TokiAgoraRtcService {
+  static final TokiAgoraRtcService _instance = TokiAgoraRtcService._internal();
+  factory TokiAgoraRtcService() => _instance;
+  TokiAgoraRtcService._internal();
+
+  RtcEngine? _engine;
+  Map<String, dynamic>? _config;
+  bool _isInitialized = false;
+
+  Function(int uid, int volume)? onVolumeChanged;
+  Function(int uid)? onUserJoinedChannel;
+  Function(int uid)? onUserLeftChannel;
+
+  Future<void> initEngine() async {
+    if (_isInitialized) return;
+
+    // Load Agora configuration JSON from assets
+    try {
+      final jsonStr = await rootBundle.loadString('assets/config/agora_config.json');
+      _config = json.decode(jsonStr);
+    } catch (e) {
+      print("Warning loading agora_config.json: $e");
+    }
+
+    final appId = _config?['appId'] ?? 'YOUR_AGORA_APP_ID';
+
+    // Request microphone permission
+    final micStatus = await Permission.microphone.request();
+    if (!micStatus.isGranted) {
+      print("Toki: Microphone permission not granted!");
+      return;
+    }
+
+    // Create & Initialize Agora RTC Engine
+    _engine = createAgoraRtcEngine();
+    await _engine!.initialize(RtcEngineContext(
+      appId: appId,
+      channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
+    ));
+
+    // Register Agora Event Handlers
+    _engine!.registerEventHandler(
+      RtcEngineEventHandler(
+        onJoinChannelSuccess: (RtcConnection connection, int elapsed) {
+          print("Toki: Successfully joined room: ${connection.channelId}");
+        },
+        onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
+          print("Toki: Remote speaker $remoteUid joined the voice room");
+          if (onUserJoinedChannel != null) onUserJoinedChannel!(remoteUid);
+        },
+        onUserOffline: (RtcConnection connection, int remoteUid, UserOfflineReasonType reason) {
+          print("Toki: Remote user $remoteUid left the voice room");
+          if (onUserLeftChannel != null) onUserLeftChannel!(remoteUid);
+        },
+        onAudioVolumeIndication: (
+          RtcConnection connection,
+          List<AudioVolumeInfo> speakers,
+          int totalVolume,
+        ) {
+          for (var speaker in speakers) {
+            final uid = speaker.uid ?? 0;
+            final vol = speaker.volume ?? 0;
+            if (onVolumeChanged != null) {
+              onVolumeChanged!(uid, vol);
+            }
+          }
+        },
+      ),
+    );
+
+    // Audio profile configuration
+    await _engine!.setAudioProfile(
+      profile: AudioProfileType.audioProfileMusicStandard,
+      scenario: AudioScenarioType.audioScenarioGameStreaming,
+    );
+
+    // Enable Volume Indication for speaker waves
+    final volConfig = _config?['engineConfig']?['enableAudioVolumeIndication'];
+    await _engine!.enableAudioVolumeIndication(
+      interval: volConfig?['interval'] ?? 200,
+      smooth: volConfig?['smooth'] ?? 3,
+      reportVad: volConfig?['reportVad'] ?? true,
+    );
+
+    await _engine!.enableAudio();
+    _isInitialized = true;
+  }
+
+  Future<void> joinVoiceRoom({
+    required String channelId,
+    String token = '',
+    required int uid,
+    bool isSpeaker = true,
+  }) async {
+    if (!_isInitialized) await initEngine();
+
+    await _engine!.setClientRole(
+      role: isSpeaker
+          ? ClientRoleType.clientRoleBroadcaster
+          : ClientRoleType.clientRoleAudience,
+    );
+
+    await _engine!.joinChannel(
+      token: token,
+      channelId: channelId,
+      uid: uid,
+      options: ChannelMediaOptions(
+        autoSubscribeAudio: true,
+        publishMicrophoneTrack: isSpeaker,
+        clientRoleType: isSpeaker
+            ? ClientRoleType.clientRoleBroadcaster
+            : ClientRoleType.clientRoleAudience,
+      ),
+    );
+  }
+
+  Future<void> toggleMute(bool isMuted) async {
+    await _engine?.muteLocalAudioStream(isMuted);
+  }
+
+  Future<void> switchRole({required bool isSpeaker}) async {
+    await _engine?.setClientRole(
+      role: isSpeaker
+          ? ClientRoleType.clientRoleBroadcaster
+          : ClientRoleType.clientRoleAudience,
+    );
+    await _engine?.muteLocalAudioStream(!isSpeaker);
+  }
+
+  Future<void> leaveVoiceRoom() async {
+    await _engine?.leaveChannel();
+  }
+
+  Future<void> dispose() async {
+    await _engine?.release();
+    _isInitialized = false;
+  }
+}

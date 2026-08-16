@@ -1,0 +1,23 @@
+{
+  "appId": "YOUR_AGORA_APP_ID",
+  "channelProfile": "liveBroadcasting",
+  "clientRole": "broadcaster",
+  "audioProfile": "music_standard",
+  "audioScenario": "game_streaming",
+  "engineConfig": {
+    "enableAudioVolumeIndication": {
+      "interval": 200,
+      "smooth": 3,
+      "reportVad": true
+    },
+    "audioCodec": "OPUS",
+    "sampleRate": 48000,
+    "channels": 2,
+    "bitrate": 64
+  },
+  "encryption": {
+    "enabled": false,
+    "encryptionMode": "AES_128_GCM2",
+    "encryptionKey": ""
+  }
+}

@@ -1,0 +1,45 @@
+class Participant {
+  final String id;
+  final String name;
+  final String avatar;
+  final String role; // 'host' | 'speaker' | 'listener'
+  bool isMuted;
+  bool isSpeaking;
+  int audioLevel;
+
+  Participant({
+    required this.id,
+    required this.name,
+    required this.avatar,
+    required this.role,
+    this.isMuted = false,
+    this.isSpeaking = false,
+    this.audioLevel = 0,
+  });
+}
+
+class VoiceRoom {
+  final String id;
+  final String title;
+  final String topic;
+  final String category;
+  final String agoraChannelName;
+  final Participant host;
+  final List<Participant> speakers;
+  final List<Participant> listeners;
+  final int maxSeats;
+  final bool isPrivate;
+
+  VoiceRoom({
+    required this.id,
+    required this.title,
+    required this.topic,
+    required this.category,
+    required this.agoraChannelName,
+    required this.host,
+    required this.speakers,
+    required this.listeners,
+    this.maxSeats = 8,
+    this.isPrivate = false,
+  });
+}
